@@ -1,6 +1,7 @@
 import { SchemaExplorer } from '@/components/schema/SchemaExplorer';
 import { QueryHistory } from '@/components/sidebar/QueryHistory';
 import { SavedQueries } from '@/components/sidebar/SavedQueries';
+import { LearningSidebar } from '@/components/learn/LearningSidebar';
 
 interface SidebarProps {
   onResetToDefault?: () => void;
@@ -9,6 +10,9 @@ interface SidebarProps {
 export function Sidebar({ onResetToDefault }: SidebarProps) {
   return (
     <aside className="h-full flex flex-col bg-white dark:bg-gray-900 overflow-hidden" role="complementary" aria-label="Sidebar">
+      {/* Learning Paths Section */}
+      <LearningSidebar />
+
       {/* Schema Explorer Section */}
       <div className="flex-1 flex flex-col min-h-0">
         <SchemaExplorer onResetToDefault={onResetToDefault} />

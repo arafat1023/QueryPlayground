@@ -1,13 +1,16 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Panel, Group, Separator } from 'react-resizable-panels';
 import { Loader2, Code } from 'lucide-react';
 import { QueryEditor } from '@/components/editor/QueryEditor';
 import { EditorToolbar } from '@/components/editor/EditorToolbar';
 import { TabBar } from '@/components/editor/TabBar';
+import { StepPanel } from '@/components/learn/StepPanel';
 import { ResultsPanel } from '@/components/results/ResultsPanel';
 import { SaveQueryModal } from '@/components/sidebar/SaveQueryModal';
 import { useEditorStore } from '@/store/editorStore';
 import { useUIStore } from '@/store/uiStore';
+import { useLearnStore } from '@/store/learnStore';
+import { getStepContext } from '@/data/learningPaths';
 import { debounce } from '@/utils/debounce';
 import type { QueryResult } from '@/types';
 
@@ -24,8 +27,13 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
   const { content, setContent } = useEditorStore();
   const activeTabId = useEditorStore(s => s.activeTabId);
   const tabs = useEditorStore(s => s.tabs);
+  const isLearnActive = useLearnStore((s) => s.isActive);
+  const activeStepId = useLearnStore((s) => s.activeStepId);
+  const stepProgress = useLearnStore((s) => s.stepProgress);
+  const setStepQuery = useLearnStore((s) => s.setStepQuery);
   const { activeDatabase, setActiveDatabase, panelSizes, setPanelSizes } = useUIStore();
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const loadedStepIdRef = useRef<string | null>(null);
 
   // Track previous tab to detect tab switches
   const prevTabIdRef = useRef(activeTabId);
@@ -40,6 +48,35 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
       }
     }
   }, [activeTabId, tabs, activeDatabase, setActiveDatabase]);
+
+  // Load active learning step draft into editor while in learning mode
+  useEffect(() => {
+    if (!isLearnActive || !activeStepId) {
+      loadedStepIdRef.current = null;
+      return;
+    }
+    if (loadedStepIdRef.current === activeStepId) return;
+
+    const context = getStepContext(activeStepId);
+    if (!context) return;
+
+    const { step } = context;
+    const stepDraft = stepProgress[activeStepId]?.userQuery;
+    const nextContent = stepDraft && stepDraft.length > 0 ? stepDraft : (step.starterQuery ?? '');
+
+    if (step.database !== activeDatabase) {
+      setActiveDatabase(step.database);
+    }
+    setContent(nextContent);
+    loadedStepIdRef.current = activeStepId;
+  }, [isLearnActive, activeStepId, stepProgress, activeDatabase, setActiveDatabase, setContent]);
+
+  const handleEditorChange = useCallback((newContent: string) => {
+    setContent(newContent);
+    if (isLearnActive && activeStepId) {
+      setStepQuery(activeStepId, newContent);
+    }
+  }, [setContent, isLearnActive, activeStepId, setStepQuery]);
 
   // Debounce the resize handler to prevent excessive re-renders/storage updates
   const handlePanelResize = useMemo(
@@ -90,6 +127,9 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
               )}
             </div>
 
+            {/* Learning Step Panel */}
+            {isLearnActive && <StepPanel />}
+
             {/* Tab Bar */}
             <TabBar />
 
@@ -98,7 +138,7 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
               <QueryEditor
                 mode={activeDatabase}
                 value={content}
-                onChange={setContent}
+                onChange={handleEditorChange}
                 onRun={onRun}
                 readOnly={isRunning || !isReady}
                 height="100%"
@@ -132,7 +172,7 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
               <EditorToolbar
                 onRun={onRun}
                 onCancel={onCancel}
-                onClear={() => setContent('')}
+                onClear={() => handleEditorChange('')}
                 onSave={() => setShowSaveModal(true)}
                 mode={activeDatabase}
                 isRunning={isRunning}

@@ -5,65 +5,15 @@ import { Button } from '@/components/common/Button';
 import { QueryEditor } from '@/components/editor/QueryEditor';
 import { usePracticeStore } from '@/store/practiceStore';
 import { useUIStore } from '@/store/uiStore';
-import { executePostgresQuery } from '@/db/postgres/client';
-import { executeMongoQuery } from '@/db/mongodb/client';
 import { PracticeResults } from './PracticeResults';
 import { isSafeQuery } from '@/utils/querySafety';
-import type { DatabaseMode } from '@/types/editor';
+import { executeQuery as executeComparisonQuery, compareResults } from '@/utils/queryComparison';
 import type { PracticeQuestion } from '@/types/practice';
 
 interface PracticeModeProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-interface ExecutionResult {
-  success: boolean;
-  rows: unknown[];
-  error?: string;
-}
-
-const stableStringify = (value: unknown): string => {
-  if (value === null || typeof value !== 'object') {
-    return JSON.stringify(value);
-  }
-
-  if (Array.isArray(value)) {
-    return `[${value.map(stableStringify).join(',')}]`;
-  }
-
-  const entries = Object.entries(value as Record<string, unknown>)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, val]) => `${JSON.stringify(key)}:${stableStringify(val)}`);
-  return `{${entries.join(',')}}`;
-};
-
-const normalizeRows = (rows: unknown[]): string[] => {
-  return rows.map((row) => stableStringify(row)).sort();
-};
-
-const executePracticeQuery = async (query: string, database: DatabaseMode): Promise<ExecutionResult> => {
-  if (database === 'postgresql') {
-    const result = await executePostgresQuery(query);
-    if (!result.success) {
-      return { success: false, rows: [], error: result.error ?? 'Query failed.' };
-    }
-    return { success: true, rows: result.rows ?? [] };
-  }
-
-  const result = await executeMongoQuery(query);
-  if (!result.success) {
-    return { success: false, rows: [], error: result.error ?? 'Query failed.' };
-  }
-  return { success: true, rows: result.data ?? [] };
-};
-
-const compareResults = (userRows: unknown[], expectedRows: unknown[]): boolean => {
-  const userNormalized = normalizeRows(userRows);
-  const expectedNormalized = normalizeRows(expectedRows);
-  if (userNormalized.length !== expectedNormalized.length) return false;
-  return userNormalized.every((row, index) => row === expectedNormalized[index]);
-};
 
 export function PracticeMode({ isOpen, onClose }: PracticeModeProps) {
   const {
@@ -123,13 +73,13 @@ export function PracticeMode({ isOpen, onClose }: PracticeModeProps) {
 
     setIsChecking(true);
     try {
-      const userResult = await executePracticeQuery(userQuery, activeDatabase);
+      const userResult = await executeComparisonQuery(userQuery, activeDatabase);
       if (!userResult.success) {
         markAnswerStatus(question.id, 'incorrect', userResult.error ?? 'Query failed.');
         return;
       }
 
-      const expectedResult = await executePracticeQuery(question.expectedQuery, activeDatabase);
+      const expectedResult = await executeComparisonQuery(question.expectedQuery, activeDatabase);
       if (!expectedResult.success) {
         markAnswerStatus(question.id, 'incorrect', 'Unable to verify answer right now.');
         return;

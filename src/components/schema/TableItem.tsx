@@ -39,13 +39,13 @@ export function TableItem({
       >
         {/* Expand/collapse icon */}
         {isExpanded ? (
-          <ChevronDown className="w-3.5 h-3.5 text-gray-400 dark:text-gray-400 flex-shrink-0" />
+          <ChevronDown className="w-3.5 h-3.5 text-gray-400 dark:text-gray-400 flex-shrink-0" aria-hidden="true" />
         ) : (
-          <ChevronRight className="w-3.5 h-3.5 text-gray-400 dark:text-gray-400 flex-shrink-0" />
+          <ChevronRight className="w-3.5 h-3.5 text-gray-400 dark:text-gray-400 flex-shrink-0" aria-hidden="true" />
         )}
 
         {/* Table icon */}
-        <TableIcon className="w-4 h-4 text-blue-500 dark:text-blue-400 flex-shrink-0" />
+        <TableIcon className="w-4 h-4 text-blue-500 dark:text-blue-400 flex-shrink-0" aria-hidden="true" />
 
         {/* Table name */}
         <span className="flex-1 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">
@@ -65,7 +65,7 @@ export function TableItem({
         )}
 
         {/* Row count badge */}
-        <span className="text-[10px] text-gray-400 dark:text-gray-400 font-mono">
+        <span className="text-[10px] text-gray-500 dark:text-gray-400 font-mono">
           {table.rowCount} rows
         </span>
       </div>

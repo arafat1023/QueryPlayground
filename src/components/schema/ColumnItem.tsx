@@ -67,7 +67,7 @@ export function ColumnItem({ column, dbType, onClick }: ColumnItemProps) {
 
   return (
     <div
-      className={`flex items-center gap-2 px-2 py-1 text-xs rounded-sm cursor-pointer transition-colors ${
+      className={`flex items-center gap-2 px-2 py-2 min-h-[44px] sm:min-h-0 text-xs rounded-sm cursor-pointer transition-colors ${
         onClick
           ? 'hover:bg-gray-100 dark:hover:bg-gray-800'
           : 'cursor-default'

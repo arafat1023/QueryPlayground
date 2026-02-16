@@ -52,8 +52,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={`
           inline-flex items-center justify-center gap-2
           font-medium transition-colors duration-150
-          focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2
-          dark:focus:ring-offset-gray-900
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2
+          dark:focus-visible:ring-offset-gray-900
           ${variantStyles[variant]}
           ${sizeStyles[size]}
           ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}

@@ -22,7 +22,16 @@ export function LearningSidebar() {
   const setActiveDatabase = useUIStore((s) => s.setActiveDatabase);
 
   const pathCompletion = useMemo(() => {
-    const map: Record<string, { completed: number; total: number; percentage: number }> = {};
+    const map: Record<
+      string,
+      {
+        coreCompleted: number;
+        coreTotal: number;
+        bonusCompleted: number;
+        bonusTotal: number;
+        percentage: number;
+      }
+    > = {};
     LEARNING_PATHS.forEach((path) => {
       map[path.id] = getPathCompletion(path.id, stepProgress);
     });
@@ -67,11 +76,11 @@ export function LearningSidebar() {
   const handleStepClick = async (
     pathId: string,
     database: 'postgresql' | 'mongodb',
-    moduleStepIds: string[],
+    moduleSteps: { id: string; stretch?: boolean }[],
     stepId: string,
     stepIndex: number
   ) => {
-    const status = getStepStatus(stepId, stepIndex, moduleStepIds, stepProgress);
+    const status = getStepStatus(stepId, stepIndex, moduleSteps, stepProgress);
     if (status === 'locked') return;
 
     const started = await ensurePathStarted(pathId, database);
@@ -122,7 +131,8 @@ export function LearningSidebar() {
                     <span className="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">{path.title}</span>
                   </div>
                   <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                    {completion.completed}/{completion.total}
+                    {completion.coreCompleted}/{completion.coreTotal} core ({completion.percentage}%)
+                    {completion.bonusTotal > 0 ? ` +${completion.bonusCompleted}/${completion.bonusTotal} bonus` : ''}
                   </span>
                 </button>
 
@@ -139,8 +149,11 @@ export function LearningSidebar() {
                   <div className="px-2 pb-2 space-y-1">
                     {path.modules.map((module) => {
                       const moduleExpanded = !!expandedModules[module.id];
-                      const moduleStepIds = module.steps.map((step) => step.id);
-                      const completedCount = module.steps.filter((step) => stepProgress[step.id]?.completed).length;
+                      const moduleSteps = module.steps.map((step) => ({ id: step.id, stretch: step.stretch }));
+                      const coreSteps = module.steps.filter((step) => !step.stretch);
+                      const bonusSteps = module.steps.filter((step) => step.stretch);
+                      const coreCompleted = coreSteps.filter((step) => stepProgress[step.id]?.completed).length;
+                      const bonusCompleted = bonusSteps.filter((step) => stepProgress[step.id]?.completed).length;
 
                       return (
                         <div key={module.id} className="rounded border border-gray-100 dark:border-gray-800">
@@ -156,13 +169,16 @@ export function LearningSidebar() {
                               )}
                               <span className="text-[11px] text-gray-700 dark:text-gray-300 truncate">{module.title}</span>
                             </div>
-                            <span className="text-[10px] text-gray-500 dark:text-gray-400">{completedCount}/{module.steps.length}</span>
+                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                              {coreCompleted}/{coreSteps.length} core
+                              {bonusSteps.length > 0 ? ` +${bonusCompleted}/${bonusSteps.length}` : ''}
+                            </span>
                           </button>
 
                           {moduleExpanded && (
                             <div className="px-2 pb-1 space-y-0.5">
                               {module.steps.map((step, index) => {
-                                const status = getStepStatus(step.id, index, moduleStepIds, stepProgress);
+                                const status = getStepStatus(step.id, index, moduleSteps, stepProgress);
                                 const isLocked = status === 'locked';
                                 const statusIcon = status === 'completed' ? '✓' : status === 'available' ? '○' : '🔒';
                                 const statusColor = status === 'completed'
@@ -175,7 +191,7 @@ export function LearningSidebar() {
                                   <button
                                     key={step.id}
                                     disabled={isLocked || isResetting}
-                                    onClick={() => handleStepClick(path.id, path.database, moduleStepIds, step.id, index)}
+                                    onClick={() => handleStepClick(path.id, path.database, moduleSteps, step.id, index)}
                                     className={`w-full flex items-center gap-2 px-1.5 py-1 rounded text-left text-[11px] transition-colors ${
                                       isLocked
                                         ? 'opacity-70 cursor-not-allowed'
@@ -184,7 +200,10 @@ export function LearningSidebar() {
                                     title={isLocked ? 'Complete previous step first' : step.title}
                                   >
                                     <span className={statusColor}>{statusIcon}</span>
-                                    <span className="flex-1 truncate text-gray-700 dark:text-gray-300">{step.title}</span>
+                                    <span className="flex-1 truncate text-gray-700 dark:text-gray-300">
+                                      {step.title}
+                                      {step.stretch ? ' (Optional)' : ''}
+                                    </span>
                                     {isResetting && <Loader2 className="w-3 h-3 animate-spin text-gray-400" />}
                                     {isLocked && <Lock className="w-3 h-3 text-gray-400" />}
                                   </button>

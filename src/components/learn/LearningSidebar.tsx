@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { ChevronDown, ChevronRight, GraduationCap, Lock, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LEARNING_PATHS } from '@/data/learningPaths';
-import { useLearnStore, getPathCompletion, getStepStatus } from '@/store/learnStore';
+import { useLearnStore, getPathCompletion, getStepStatus, getFirstIncompleteStep } from '@/store/learnStore';
 import { useEditorStore } from '@/store/editorStore';
 import { useUIStore } from '@/store/uiStore';
 import { resetPostgresData } from '@/db/postgres/defaultData';
@@ -17,7 +17,7 @@ export function LearningSidebar() {
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
   const [isResettingPathId, setIsResettingPathId] = useState<string | null>(null);
 
-  const { stepProgress, isActive, activePathId, startPath, selectStep } = useLearnStore();
+  const { stepProgress, isActive, activePathId, activeStepId, startPath, selectStep } = useLearnStore();
   const editorContent = useEditorStore((s) => s.content);
   const setActiveDatabase = useUIStore((s) => s.setActiveDatabase);
 
@@ -37,6 +37,26 @@ export function LearningSidebar() {
     });
     return map;
   }, [stepProgress]);
+
+  // Auto-expand the module containing the active step
+  useEffect(() => {
+    if (!activeStepId) return;
+    for (const path of LEARNING_PATHS) {
+      for (const module of path.modules) {
+        if (module.steps.some((s) => s.id === activeStepId)) {
+          setExpandedPaths((prev) => {
+            if (prev[path.id]) return prev;
+            return { ...prev, [path.id]: true };
+          });
+          setExpandedModules((prev) => {
+            if (prev[module.id]) return prev;
+            return { ...prev, [module.id]: true };
+          });
+          return;
+        }
+      }
+    }
+  }, [activeStepId]);
 
   const togglePath = (pathId: string) => {
     setExpandedPaths((prev) => ({ ...prev, [pathId]: !prev[pathId] }));
@@ -104,7 +124,7 @@ export function LearningSidebar() {
           ) : (
             <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
           )}
-          <GraduationCap className="w-4 h-4 text-blue-500 dark:text-blue-400" />
+          <GraduationCap className="w-4 h-4 text-blue-500 dark:text-blue-400" aria-hidden="true" />
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Learning Paths</span>
         </button>
       </div>
@@ -115,6 +135,11 @@ export function LearningSidebar() {
             const completion = pathCompletion[path.id];
             const pathExpanded = !!expandedPaths[path.id];
             const isResetting = isResettingPathId === path.id;
+            const isPathActive = isActive && activePathId === path.id;
+            const hasProgress = completion.percentage > 0 && completion.percentage < 100;
+
+            // Find next incomplete step for this path
+            const nextIncomplete = hasProgress ? getFirstIncompleteStep(path.id, stepProgress) : null;
 
             return (
               <div key={path.id} className="rounded-md border border-gray-200 dark:border-gray-800">
@@ -143,7 +168,27 @@ export function LearningSidebar() {
                       style={{ width: `${completion.percentage}%` }}
                     />
                   </div>
+
+                  {/* Next step indicator */}
+                  {nextIncomplete && !isPathActive && (
+                    <p className="mt-1 text-[10px] text-gray-500 dark:text-gray-400 truncate">
+                      Next: {nextIncomplete.step.title}
+                    </p>
+                  )}
                 </div>
+
+                {/* Continue button for partially-complete paths */}
+                {hasProgress && !isPathActive && (
+                  <div className="px-2 pb-2">
+                    <button
+                      onClick={() => ensurePathStarted(path.id, path.database)}
+                      disabled={isResetting}
+                      className="w-full px-2 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded transition-colors disabled:opacity-60"
+                    >
+                      {isResetting ? 'Starting...' : 'Continue'}
+                    </button>
+                  </div>
+                )}
 
                 {pathExpanded && (
                   <div className="px-2 pb-2 space-y-1">
@@ -180,6 +225,7 @@ export function LearningSidebar() {
                               {module.steps.map((step, index) => {
                                 const status = getStepStatus(step.id, index, moduleSteps, stepProgress);
                                 const isLocked = status === 'locked';
+                                const isActiveStep = step.id === activeStepId && isActive;
                                 const statusIcon = status === 'completed' ? '✓' : status === 'available' ? '○' : '🔒';
                                 const statusColor = status === 'completed'
                                   ? 'text-green-600 dark:text-green-400'
@@ -193,9 +239,11 @@ export function LearningSidebar() {
                                     disabled={isLocked || isResetting}
                                     onClick={() => handleStepClick(path.id, path.database, moduleSteps, step.id, index)}
                                     className={`w-full flex items-center gap-2 px-1.5 py-1 rounded text-left text-[11px] transition-colors ${
-                                      isLocked
-                                        ? 'opacity-70 cursor-not-allowed'
-                                        : 'hover:bg-gray-100 dark:hover:bg-gray-700/60'
+                                      isActiveStep
+                                        ? 'bg-blue-100 dark:bg-blue-900/40 font-semibold'
+                                        : isLocked
+                                          ? 'opacity-70 cursor-not-allowed'
+                                          : 'hover:bg-gray-100 dark:hover:bg-gray-700/60'
                                     }`}
                                     title={isLocked ? 'Complete previous step first' : step.title}
                                   >
@@ -204,8 +252,8 @@ export function LearningSidebar() {
                                       {step.title}
                                       {step.stretch ? ' (Optional)' : ''}
                                     </span>
-                                    {isResetting && <Loader2 className="w-3 h-3 animate-spin text-gray-400" />}
-                                    {isLocked && <Lock className="w-3 h-3 text-gray-400" />}
+                                    {isResetting && <Loader2 className="w-3 h-3 animate-spin text-gray-400" aria-hidden="true" />}
+                                    {isLocked && <Lock className="w-3 h-3 text-gray-400" aria-hidden="true" />}
                                   </button>
                                 );
                               })}

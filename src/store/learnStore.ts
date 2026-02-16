@@ -42,7 +42,7 @@ function createDefaultStepProgress(initialQuery = ''): StepProgress {
   };
 }
 
-function getFirstIncompleteStep(pathId: string, stepProgress: Record<string, StepProgress>): StepContext | null {
+export function getFirstIncompleteStep(pathId: string, stepProgress: Record<string, StepProgress>): StepContext | null {
   const path = getPathById(pathId);
   if (!path) return null;
 

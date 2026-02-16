@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { Upload, FileText, Database, AlertCircle, X, Download, Plus, RotateCcw } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
+import { APP_EVENTS } from '@/constants/events';
 import { ColumnTypeEditor } from '@/components/schema/ColumnTypeEditor';
 import {
   parseCSVFile,
@@ -348,7 +349,7 @@ export function ImportDataModal({ isOpen, onClose }: ImportDataModalProps) {
       toast.success(`Imported ${previewData.length} rows to ${targetName}`);
       handleClose();
       // Refresh schema
-      window.dispatchEvent(new CustomEvent('schema-refresh'));
+      window.dispatchEvent(new CustomEvent(APP_EVENTS.SCHEMA_REFRESH));
     } catch (err) {
       setError(`Import failed: ${(err as Error).message}`);
       setStep('preview');

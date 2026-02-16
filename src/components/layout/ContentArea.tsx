@@ -11,6 +11,7 @@ import { useEditorStore } from '@/store/editorStore';
 import { useUIStore } from '@/store/uiStore';
 import { useLearnStore } from '@/store/learnStore';
 import { getStepContext } from '@/data/learningPaths';
+import { APP_EVENTS } from '@/constants/events';
 import { debounce } from '@/utils/debounce';
 import type { QueryResult } from '@/types';
 
@@ -35,6 +36,13 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
   const { activeDatabase, setActiveDatabase, panelSizes, setPanelSizes } = useUIStore();
   const [showSaveModal, setShowSaveModal] = useState(false);
   const loadedStepIdRef = useRef<string | null>(null);
+
+  // Listen for OPEN_SAVE_MODAL event from sidebar CTAs
+  useEffect(() => {
+    const handleOpenSave = () => setShowSaveModal(true);
+    window.addEventListener(APP_EVENTS.OPEN_SAVE_MODAL, handleOpenSave);
+    return () => window.removeEventListener(APP_EVENTS.OPEN_SAVE_MODAL, handleOpenSave);
+  }, []);
 
   // Track previous tab to detect tab switches
   const prevTabIdRef = useRef(activeTabId);

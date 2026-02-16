@@ -1,4 +1,5 @@
 import type { MongoCollectionSchema } from '@/db/mongodb/types';
+import { APP_EVENTS } from '@/constants/events';
 import { CollectionItem, CollectionItemSkeleton } from './CollectionItem';
 
 interface CollectionListProps {
@@ -50,6 +51,17 @@ export function CollectionList({
         <p className="text-xs text-gray-500 dark:text-gray-400 max-w-[200px]">
           Run insertOne() or insertMany() to create collections
         </p>
+        <button
+          onClick={() => {
+            const event = new CustomEvent(APP_EVENTS.LOAD_EXAMPLE, {
+              detail: 'db.example.insertMany([\n  { name: "Alice", age: 30 },\n  { name: "Bob", age: 25 },\n  { name: "Charlie", age: 35 }\n])',
+            });
+            window.dispatchEvent(event);
+          }}
+          className="mt-3 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded transition-colors"
+        >
+          Run insertMany()
+        </button>
       </div>
     );
   }

@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { Upload, FileText, Database, AlertCircle, X, CheckCircle2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
+import { APP_EVENTS } from '@/constants/events';
 import {
   parseWorkspaceBackupFile,
   importWorkspace,
@@ -113,7 +114,7 @@ export function WorkspaceImportModal({ isOpen, onClose }: ImportDataModalProps) 
 
       // Schedule close and refresh
       setTimeout(() => {
-        window.dispatchEvent(new CustomEvent('schema-refresh'));
+        window.dispatchEvent(new CustomEvent(APP_EVENTS.SCHEMA_REFRESH));
         handleClose();
       }, 2000);
     } catch (err) {

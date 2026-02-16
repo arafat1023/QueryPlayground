@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Play, Database, Sparkles } from 'lucide-react';
+import { APP_EVENTS } from '@/constants/events';
 
 interface EmptyStateProps {
   type: 'no-query' | 'no-results' | 'loading';
@@ -30,7 +31,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
         <div className="flex flex-col items-center gap-3">
           <div className="relative">
             <div className="w-12 h-12 border-4 border-gray-200 dark:border-gray-700 border-t-blue-500 rounded-full animate-spin" />
-            <Database className="w-5 h-5 text-blue-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+            <Database className="w-5 h-5 text-blue-500 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" aria-hidden="true" />
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Running query... ({elapsed.toFixed(1)}s)
@@ -45,7 +46,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
       <div className="flex items-center justify-center h-full">
         <div className="flex flex-col items-center gap-3 text-center max-w-sm px-4">
           <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-full">
-            <Sparkles className="w-8 h-8 text-gray-400 dark:text-gray-400" />
+            <Sparkles className="w-8 h-8 text-gray-400 dark:text-gray-400" aria-hidden="true" />
           </div>
           <div>
             <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -54,6 +55,25 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               No rows returned. Try a different query or check your data.
             </p>
+          </div>
+          <div className="flex items-center gap-2 mt-2">
+            <button
+              onClick={() => {
+                // Focus the Monaco editor
+                const editor = document.querySelector('.monaco-editor textarea') as HTMLElement | null;
+                editor?.focus();
+              }}
+              className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded transition-colors"
+            >
+              Modify Query
+            </button>
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent(APP_EVENTS.FOCUS_SCHEMA_EXPLORER))}
+              className="px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded transition-colors inline-flex items-center gap-1.5"
+            >
+              <Database className="w-3.5 h-3.5" aria-hidden="true" />
+              Browse Schema
+            </button>
           </div>
         </div>
       </div>
@@ -65,7 +85,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
     <div className="flex items-center justify-center h-full">
       <div className="flex flex-col items-center gap-4 text-center max-w-md px-4">
         <div className="p-4 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-full">
-          <Play className="w-10 h-10 text-blue-500 dark:text-blue-400" />
+          <Play className="w-10 h-10 text-blue-500 dark:text-blue-400" aria-hidden="true" />
         </div>
 
         <div>
@@ -88,7 +108,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
             </kbd>
             <span className="mx-1">or</span>
             <button
-              onClick={() => window.dispatchEvent(new CustomEvent('run-query'))}
+              onClick={() => window.dispatchEvent(new CustomEvent(APP_EVENTS.RUN_QUERY))}
               className="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors"
             >
               Run Query
@@ -104,7 +124,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
               <>
                 <button
                   onClick={() => {
-                    const event = new CustomEvent('load-example', {
+                    const event = new CustomEvent(APP_EVENTS.LOAD_EXAMPLE, {
                       detail: 'SELECT * FROM users LIMIT 10;',
                     });
                     window.dispatchEvent(event);
@@ -115,7 +135,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
                 </button>
                 <button
                   onClick={() => {
-                    const event = new CustomEvent('load-example', {
+                    const event = new CustomEvent(APP_EVENTS.LOAD_EXAMPLE, {
                       detail: 'SELECT name, COUNT(*) FROM orders GROUP BY name;',
                     });
                     window.dispatchEvent(event);
@@ -129,7 +149,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
               <>
                 <button
                   onClick={() => {
-                    const event = new CustomEvent('load-example', {
+                    const event = new CustomEvent(APP_EVENTS.LOAD_EXAMPLE, {
                       detail: 'db.users.find({}).limit(10)',
                     });
                     window.dispatchEvent(event);
@@ -140,7 +160,7 @@ export function EmptyState({ type, databaseType = 'postgresql' }: EmptyStateProp
                 </button>
                 <button
                   onClick={() => {
-                    const event = new CustomEvent('load-example', {
+                    const event = new CustomEvent(APP_EVENTS.LOAD_EXAMPLE, {
                       detail: 'db.posts.aggregate([{ $group: { _id: "$userId", count: { $sum: 1 } } }])',
                     });
                     window.dispatchEvent(event);

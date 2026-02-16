@@ -8,6 +8,7 @@ import { useEditorStore } from './store/editorStore';
 import { useUIStore } from './store/uiStore';
 import { MainLayout } from './components/layout/MainLayout';
 import { WelcomeModal } from './components/common/WelcomeModal';
+import { APP_EVENTS } from './constants/events';
 import { ResetConfirmModal } from './components/common/ResetConfirmModal';
 import { useState } from 'react';
 import type { QueryResult } from './types';
@@ -92,7 +93,7 @@ function App() {
       // Clear previous results and refresh schema
       clearResult();
       // Trigger schema refresh by setting a timestamp that useSchema can watch
-      window.dispatchEvent(new CustomEvent('schema-refresh'));
+      window.dispatchEvent(new CustomEvent(APP_EVENTS.SCHEMA_REFRESH));
     } catch (error) {
       toast.error('Failed to reset data');
       console.error('Reset error:', error);

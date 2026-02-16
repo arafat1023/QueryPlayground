@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useUIStore } from '@/store/uiStore';
+import { APP_EVENTS } from '@/constants/events';
 import type { DatabaseMode } from '@/types/editor';
 import type { PostgresTableSchema } from '@/db/postgres/types';
 import type { MongoCollectionSchema } from '@/db/mongodb/types';
@@ -126,8 +127,8 @@ export function useSchema(): UseSchemaReturn {
       refresh();
     };
 
-    window.addEventListener('schema-refresh', handleRefresh);
-    return () => window.removeEventListener('schema-refresh', handleRefresh);
+    window.addEventListener(APP_EVENTS.SCHEMA_REFRESH, handleRefresh);
+    return () => window.removeEventListener(APP_EVENTS.SCHEMA_REFRESH, handleRefresh);
   }, [refresh]);
 
   return { data, isLoading, error, refresh };

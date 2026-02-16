@@ -8,6 +8,7 @@ import { NLToQuery } from './NLToQuery';
 import { AnswerValidator } from './AnswerValidator';
 import { HintPanel } from './HintPanel';
 import { useAnimatedMount } from '@/hooks/useAnimatedMount';
+import { useUIStore } from '@/store/uiStore';
 
 interface AIPanelProps {
   isOpen: boolean;
@@ -26,8 +27,14 @@ const AI_TABS: { id: AITab; label: string; Icon: typeof Dumbbell }[] = [
 
 export function AIPanel({ isOpen, onClose, onStartPractice }: AIPanelProps) {
   const apiKey = useAIStore((state) => state.apiKey);
+  const setAIPanelOpen = useUIStore((state) => state.setAIPanelOpen);
   const { mounted, animState } = useAnimatedMount(isOpen);
   const [activeTab, setActiveTab] = useState<AITab>('practice');
+
+  useEffect(() => {
+    setAIPanelOpen(isOpen);
+    return () => setAIPanelOpen(false);
+  }, [isOpen, setAIPanelOpen]);
 
   // Escape key to close
   const handleEscape = useCallback(

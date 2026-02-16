@@ -26,6 +26,9 @@ interface UIState {
   // Sidebar collapsed state (for mobile)
   sidebarCollapsed: boolean;
 
+  // AI panel state (desktop layout coordination; not persisted)
+  aiPanelOpen: boolean;
+
   // Actions
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
@@ -35,6 +38,7 @@ interface UIState {
   setPanelSizes: (sizes: Partial<PanelSizes>) => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
+  setAIPanelOpen: (open: boolean) => void;
 }
 
 const DEFAULT_PANEL_SIZES: PanelSizes = {
@@ -52,6 +56,7 @@ export const useUIStore = create<UIState>()(
       activeCollection: null,
       panelSizes: DEFAULT_PANEL_SIZES,
       sidebarCollapsed: false,
+      aiPanelOpen: false,
 
       // Set theme
       setTheme: (theme: Theme) => {
@@ -101,9 +106,22 @@ export const useUIStore = create<UIState>()(
       toggleSidebar: () => {
         set({ sidebarCollapsed: !get().sidebarCollapsed });
       },
+
+      // Set AI panel open state
+      setAIPanelOpen: (open: boolean) => {
+        set({ aiPanelOpen: open });
+      },
     }),
     {
       name: 'qp_ui',
+      partialize: (state) => ({
+        theme: state.theme,
+        activeDatabase: state.activeDatabase,
+        activeTable: state.activeTable,
+        activeCollection: state.activeCollection,
+        panelSizes: state.panelSizes,
+        sidebarCollapsed: state.sidebarCollapsed,
+      }),
       onRehydrateStorage: () => (state) => {
         // Apply theme on rehydration
         if (state?.theme === 'dark') {

@@ -31,7 +31,7 @@ export function MainLayout({
   isLoading,
   onResetToDefault,
 }: MainLayoutProps) {
-  const { panelSizes, setPanelSizes, sidebarCollapsed, setSidebarCollapsed } = useUIStore();
+  const { panelSizes, setPanelSizes, sidebarCollapsed, setSidebarCollapsed, aiPanelOpen } = useUIStore();
 
   // Collapse sidebar on mobile by default
   useEffect(() => {
@@ -61,7 +61,7 @@ export function MainLayout({
       <Header onDatabaseChange={onDatabaseChange} />
 
       {/* Main content with resizable panels */}
-      <div className="flex-1 overflow-hidden">
+      <div className={`flex-1 overflow-hidden transition-all duration-300 ${aiPanelOpen ? 'lg:mr-96' : ''}`}>
         <Group
           orientation="horizontal"
           onLayoutChange={handleSidebarResize}

@@ -31,6 +31,7 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
   const activeStepId = useLearnStore((s) => s.activeStepId);
   const stepProgress = useLearnStore((s) => s.stepProgress);
   const setStepQuery = useLearnStore((s) => s.setStepQuery);
+  const checkAnswer = useLearnStore((s) => s.checkAnswer);
   const { activeDatabase, setActiveDatabase, panelSizes, setPanelSizes } = useUIStore();
   const [showSaveModal, setShowSaveModal] = useState(false);
   const loadedStepIdRef = useRef<string | null>(null);
@@ -77,6 +78,14 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
       setStepQuery(activeStepId, newContent);
     }
   }, [setContent, isLearnActive, activeStepId, setStepQuery]);
+
+  const handlePrimaryRun = useCallback(() => {
+    if (isLearnActive && activeStepId) {
+      void checkAnswer(activeStepId, content);
+      return;
+    }
+    onRun();
+  }, [isLearnActive, activeStepId, checkAnswer, content, onRun]);
 
   // Debounce the resize handler to prevent excessive re-renders/storage updates
   const handlePanelResize = useMemo(
@@ -128,7 +137,7 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
             </div>
 
             {/* Learning Step Panel */}
-            {isLearnActive && <StepPanel />}
+            {isLearnActive && <StepPanel onRunQuery={onRun} />}
 
             {/* Tab Bar */}
             <TabBar />
@@ -139,7 +148,8 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
                 mode={activeDatabase}
                 value={content}
                 onChange={handleEditorChange}
-                onRun={onRun}
+                onRun={handlePrimaryRun}
+                onAlternateRun={isLearnActive ? onRun : undefined}
                 readOnly={isRunning || !isReady}
                 height="100%"
                 errorLine={result && !result.success && result.error && typeof result.error !== 'string' ? result.error.line : undefined}
@@ -148,7 +158,11 @@ export function ContentArea({ isRunning, result, onRun, onCancel, isReady, isLoa
               {!content && (
                 <div className="absolute inset-0 flex items-start pt-3 pl-16 pointer-events-none z-[1]">
                   <span className="text-sm text-gray-400 dark:text-gray-500 italic">
-                    {activeDatabase === 'postgresql'
+                    {isLearnActive
+                      ? activeDatabase === 'postgresql'
+                        ? 'Write a SQL query... (Ctrl+Enter to check, Shift+Enter to run)'
+                        : 'Write a MongoDB query... (Ctrl+Enter to check, Shift+Enter to run)'
+                      : activeDatabase === 'postgresql'
                       ? 'Write a SQL query... (Ctrl+Enter to run)'
                       : 'Write a MongoDB query... (Ctrl+Enter to run)'}
                   </span>

@@ -1,14 +1,23 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@/utils/storage';
-import type { StepProgress, StepStatus } from '@/types/learn';
+import type { LearningStep, StepProgress, StepStatus } from '@/types/learn';
 import { getPathById, getPathStepIds, getStepContext, type StepContext } from '@/data/learningPaths';
+import { isSafeQuery } from '@/utils/querySafety';
+import { executeQuery, compareResults } from '@/utils/queryComparison';
+
+interface StepFeedback {
+  kind: 'success' | 'error';
+  message: string;
+}
 
 interface LearnState {
   activePathId: string | null;
   activeModuleId: string | null;
   activeStepId: string | null;
   stepProgress: Record<string, StepProgress>;
+  feedbackByStep: Record<string, StepFeedback | undefined>;
+  isCheckingAnswer: boolean;
   savedEditorContent: string | null;
   isActive: boolean;
   startPath: (pathId: string, savedEditorContent: string) => void;
@@ -17,6 +26,9 @@ interface LearnState {
   setStepQuery: (stepId: string, query: string) => void;
   completeStep: (stepId: string) => void;
   revealHint: (stepId: string) => void;
+  checkAnswer: (stepId: string, query: string) => Promise<void>;
+  clearFeedback: (stepId: string) => void;
+  goToNextStep: (stepId: string) => void;
   exitLearnMode: () => void;
   resetPathProgress: (pathId: string) => void;
 }
@@ -54,27 +66,108 @@ function getFirstIncompleteStep(pathId: string, stepProgress: Record<string, Ste
 export function getStepStatus(
   stepId: string,
   stepIndex: number,
-  moduleStepIds: string[],
+  moduleSteps: Pick<LearningStep, 'id' | 'stretch'>[],
   stepProgress: Record<string, StepProgress>
 ): StepStatus {
   if (stepProgress[stepId]?.completed) return 'completed';
   if (stepIndex === 0) return 'available';
 
-  const prevStepId = moduleStepIds[stepIndex - 1];
-  if (stepProgress[prevStepId]?.completed) return 'available';
+  // Optional stretch steps must not block core progression.
+  const hasIncompleteRequiredStepBeforeCurrent = moduleSteps
+    .slice(0, stepIndex)
+    .some((step) => !step.stretch && !stepProgress[step.id]?.completed);
 
-  return 'locked';
+  return hasIncompleteRequiredStepBeforeCurrent ? 'locked' : 'available';
 }
 
 export function getPathCompletion(pathId: string, stepProgress: Record<string, StepProgress>) {
-  const stepIds = getPathStepIds(pathId);
-  if (stepIds.length === 0) {
-    return { completed: 0, total: 0, percentage: 0 };
+  const path = getPathById(pathId);
+  if (!path) {
+    return {
+      coreCompleted: 0,
+      coreTotal: 0,
+      bonusCompleted: 0,
+      bonusTotal: 0,
+      percentage: 0,
+    };
   }
 
-  const completed = stepIds.filter((id) => stepProgress[id]?.completed).length;
-  const percentage = Math.round((completed / stepIds.length) * 100);
-  return { completed, total: stepIds.length, percentage };
+  const steps = path.modules.flatMap((module) => module.steps);
+  const coreSteps = steps.filter((step) => !step.stretch);
+  const bonusSteps = steps.filter((step) => step.stretch);
+
+  const coreCompleted = coreSteps.filter((step) => stepProgress[step.id]?.completed).length;
+  const bonusCompleted = bonusSteps.filter((step) => stepProgress[step.id]?.completed).length;
+  const coreTotal = coreSteps.length;
+  const bonusTotal = bonusSteps.length;
+  const percentage = coreTotal === 0 ? 0 : Math.round((coreCompleted / coreTotal) * 100);
+
+  return {
+    coreCompleted,
+    coreTotal,
+    bonusCompleted,
+    bonusTotal,
+    percentage,
+  };
+}
+
+function getNextStepId(stepId: string): string | null {
+  const context = getStepContext(stepId);
+  if (!context) return null;
+
+  const { path, moduleIndex, stepIndex } = context;
+  const module = path.modules[moduleIndex];
+
+  const nextInModule = module.steps[stepIndex + 1];
+  if (nextInModule) return nextInModule.id;
+
+  const nextModule = path.modules[moduleIndex + 1];
+  const nextModuleFirstStep = nextModule?.steps[0];
+  return nextModuleFirstStep?.id ?? null;
+}
+
+function inferAntiPatternHint(step: LearningStep, query: string): string | null {
+  const q = query.trim().toLowerCase();
+
+  if (step.database === 'postgresql') {
+    if (step.orderMatters && !/\border\s+by\b/i.test(query)) {
+      return 'Ordering is required for this step. Add an ORDER BY clause.';
+    }
+    if (step.expectedQuery.toLowerCase().includes(' join ') && !/\bjoin\b/i.test(query)) {
+      return 'This step expects a join between tables.';
+    }
+    if (step.expectedQuery.toLowerCase().includes('group by') && !/\bgroup\s+by\b/i.test(query)) {
+      return 'Check whether you need GROUP BY for your aggregates.';
+    }
+    if (/\bselect\s+\*/i.test(query) && !/\bselect\s+\*/i.test(step.expectedQuery)) {
+      return 'Avoid SELECT *. Return only the requested fields.';
+    }
+  }
+
+  if (step.database === 'mongodb') {
+    if (step.orderMatters && !/\.sort\s*\(/i.test(query)) {
+      return 'This step needs an explicit .sort(...) stage.';
+    }
+    if (step.expectedQuery.includes('.aggregate(') && !/\.aggregate\s*\(/i.test(query)) {
+      return 'Use an aggregation pipeline for this step.';
+    }
+    if (step.expectedQuery.includes('$group') && !/\$group/i.test(query)) {
+      return 'You are missing a $group stage.';
+    }
+    if (step.expectedQuery.includes('$match') && !/\$match/i.test(query) && /aggregate\s*\(/i.test(query)) {
+      return 'Try adding a $match stage before grouping/sorting.';
+    }
+  }
+
+  if (step.antiPatterns?.length) {
+    return `Watch for: ${step.antiPatterns[0]}.`;
+  }
+
+  if (!q) {
+    return 'Start by drafting a query before checking.';
+  }
+
+  return null;
 }
 
 export const useLearnStore = create<LearnState>()(
@@ -84,6 +177,8 @@ export const useLearnStore = create<LearnState>()(
       activeModuleId: null,
       activeStepId: null,
       stepProgress: {},
+      feedbackByStep: {},
+      isCheckingAnswer: false,
       savedEditorContent: null,
       isActive: false,
 
@@ -111,7 +206,7 @@ export const useLearnStore = create<LearnState>()(
           getStepStatus(
             step.id,
             index,
-            module.steps.map((s) => s.id),
+            module.steps.map((s) => ({ id: s.id, stretch: s.stretch })),
             stepProgress
           ) !== 'locked'
         );
@@ -181,12 +276,135 @@ export const useLearnStore = create<LearnState>()(
         }));
       },
 
+      checkAnswer: async (stepId, query) => {
+        const context = getStepContext(stepId);
+        if (!context) return;
+
+        const trimmed = query.trim();
+        if (!trimmed) {
+          set((state) => ({
+            feedbackByStep: {
+              ...state.feedbackByStep,
+              [stepId]: { kind: 'error', message: 'Write a query before checking your answer.' },
+            },
+          }));
+          return;
+        }
+
+        if (!isSafeQuery(trimmed, context.step.database)) {
+          set((state) => ({
+            feedbackByStep: {
+              ...state.feedbackByStep,
+              [stepId]: { kind: 'error', message: 'Only read-only queries are allowed in learning mode.' },
+            },
+          }));
+          return;
+        }
+
+        set({ isCheckingAnswer: true });
+        try {
+          const userResult = await executeQuery(trimmed, context.step.database);
+          if (!userResult.success) {
+            set((state) => ({
+              feedbackByStep: {
+                ...state.feedbackByStep,
+                [stepId]: { kind: 'error', message: userResult.error ?? 'Your query failed to execute.' },
+              },
+            }));
+            return;
+          }
+
+          const expectedResult = await executeQuery(context.step.expectedQuery, context.step.database);
+          if (!expectedResult.success) {
+            set((state) => ({
+              feedbackByStep: {
+                ...state.feedbackByStep,
+                [stepId]: { kind: 'error', message: 'Unable to validate this step right now.' },
+              },
+            }));
+            return;
+          }
+
+          const isCorrect = compareResults(
+            userResult.rows,
+            expectedResult.rows,
+            context.step.orderMatters ?? false
+          );
+
+          if (isCorrect) {
+            set((state) => ({
+              stepProgress: {
+                ...state.stepProgress,
+                [stepId]: {
+                  ...(state.stepProgress[stepId] ?? createDefaultStepProgress()),
+                  completed: true,
+                  completedAt: Date.now(),
+                },
+              },
+              feedbackByStep: {
+                ...state.feedbackByStep,
+                [stepId]: { kind: 'success', message: 'Correct! Your query matches the expected result.' },
+              },
+            }));
+            return;
+          }
+
+          const rowHint =
+            userResult.rows.length !== expectedResult.rows.length
+              ? `Expected ${expectedResult.rows.length} rows but got ${userResult.rows.length}.`
+              : 'Your rows differ from the expected result.';
+          const antiPatternHint = inferAntiPatternHint(context.step, trimmed);
+          const combinedMessage = antiPatternHint
+            ? `Not quite. ${rowHint} ${antiPatternHint}`
+            : `Not quite. ${rowHint}`;
+
+          set((state) => ({
+            feedbackByStep: {
+              ...state.feedbackByStep,
+              [stepId]: { kind: 'error', message: combinedMessage },
+            },
+          }));
+        } finally {
+          set({ isCheckingAnswer: false });
+        }
+      },
+
+      clearFeedback: (stepId) => {
+        set((state) => ({
+          feedbackByStep: {
+            ...state.feedbackByStep,
+            [stepId]: undefined,
+          },
+        }));
+      },
+
+      goToNextStep: (stepId) => {
+        const nextStepId = getNextStepId(stepId);
+        if (!nextStepId) return;
+
+        const nextContext = getStepContext(nextStepId);
+        if (!nextContext) return;
+
+        set((state) => ({
+          activePathId: nextContext.path.id,
+          activeModuleId: nextContext.module.id,
+          activeStepId: nextStepId,
+          stepProgress: state.stepProgress[nextStepId]
+            ? state.stepProgress
+            : {
+                ...state.stepProgress,
+                [nextStepId]: createDefaultStepProgress(nextContext.step.starterQuery ?? ''),
+              },
+        }));
+      },
+
       exitLearnMode: () => {
         set({
           isActive: false,
           activePathId: null,
           activeModuleId: null,
           activeStepId: null,
+          isCheckingAnswer: false,
           savedEditorContent: null,
         });
       },

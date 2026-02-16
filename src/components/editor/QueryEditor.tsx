@@ -21,13 +21,14 @@ import type {QueryEditorProps} from '@/types/editor';
  * - SQL syntax highlighting for PostgreSQL mode
  * - JavaScript syntax highlighting for MongoDB mode
  * - Custom themes (blue for SQL, purple for MongoDB)
- * - Keyboard shortcuts (Ctrl+Enter to run)
+ * - Keyboard shortcuts (Ctrl+Enter primary action, Shift+Enter alternate action)
  */
 export function QueryEditor({
   mode,
   value,
   onChange,
   onRun,
+  onAlternateRun,
   height = '400px',
   readOnly = false,
   theme = 'light',
@@ -38,7 +39,7 @@ export function QueryEditor({
   const decorationsRef = useRef<string[]>([]);
 
   // Set up keyboard shortcuts
-  useEditorKeyboard({editorRef, onRun});
+  useEditorKeyboard({editorRef, onRun, onAlternateRun});
 
   // Get language based on mode
   const getLanguage = useCallback(() => {

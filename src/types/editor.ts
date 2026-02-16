@@ -54,6 +54,7 @@ export interface QueryEditorProps {
   value: string;
   onChange: (value: string) => void;
   onRun: () => void;
+  onAlternateRun?: () => void;
   height?: string | number;
   readOnly?: boolean;
   theme?: EditorTheme;

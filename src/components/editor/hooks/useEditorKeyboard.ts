@@ -5,6 +5,7 @@ import type { IDisposable } from 'monaco-editor';
 interface UseEditorKeyboardProps {
   editorRef: React.RefObject<editor.IStandaloneCodeEditor | null>;
   onRun: () => void;
+  onAlternateRun?: () => void;
   onSave?: () => void;
 }
 
@@ -16,6 +17,7 @@ interface UseEditorKeyboardProps {
 export function useEditorKeyboard({
   editorRef,
   onRun,
+  onAlternateRun,
   onSave,
 }: UseEditorKeyboardProps): void {
   const disposablesRef = useRef<IDisposable[]>([]);
@@ -39,6 +41,10 @@ export function useEditorKeyboard({
         e.preventDefault();
         e.stopPropagation();
         onRun();
+      } else if (onAlternateRun && !e.ctrlKey && !e.metaKey && e.shiftKey && e.code === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        onAlternateRun();
       } else if (onSave && ((e.ctrlKey && e.code === 'KeyS') || (e.metaKey && e.code === 'KeyS'))) {
         e.preventDefault();
         e.stopPropagation();
@@ -52,5 +58,5 @@ export function useEditorKeyboard({
       disposablesRef.current.forEach((d) => d.dispose());
       disposablesRef.current = [];
     };
-  }, [editorRef, onRun, onSave]);
+  }, [editorRef, onRun, onAlternateRun, onSave]);
 }

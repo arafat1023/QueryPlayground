@@ -34,6 +34,9 @@ export const STORAGE_KEYS = {
 
   // Practice Mode (Branch 15)
   PRACTICE_PROGRESS: 'qp_practice',
+
+  // Learning Paths
+  LEARNING_PROGRESS: 'qp_learn',
 } as const;
 
 /**

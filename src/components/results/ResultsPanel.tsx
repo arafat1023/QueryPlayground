@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useUIStore } from '@/store/uiStore';
+import { useSchema } from '@/hooks/useSchema';
 import { ResultsToolbar } from './ResultsToolbar';
 import { TableView } from './TableView';
 import { JsonView } from './JsonView';
@@ -21,9 +22,29 @@ type ViewMode = 'table' | 'json';
  */
 export function ResultsPanel({ result, isRunning }: ResultsPanelProps) {
   const { activeDatabase } = useUIStore();
+  const { data: schemaData } = useSchema();
   const [viewMode, setViewMode] = useState<ViewMode>('table');
   const [dismissedError, setDismissedError] = useState(false);
   const [resultsFilter, setResultsFilter] = useState('');
+
+  // Collect available table/collection + column/field names for "Did you mean?" suggestions
+  const availableNames = useMemo(() => {
+    const names: string[] = [];
+    for (const item of schemaData) {
+      names.push(item.name);
+      if ('columns' in item && Array.isArray(item.columns)) {
+        for (const col of item.columns) {
+          names.push((col as { name: string }).name);
+        }
+      }
+      if ('fields' in item && Array.isArray(item.fields)) {
+        for (const field of item.fields) {
+          names.push((field as { name: string }).name);
+        }
+      }
+    }
+    return names;
+  }, [schemaData]);
 
   // Reset view mode when database changes
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -65,7 +86,7 @@ export function ResultsPanel({ result, isRunning }: ResultsPanelProps) {
         <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 dark:border-gray-700">
           <span className="text-sm font-medium text-red-600 dark:text-red-400">Error</span>
         </div>
-        <ErrorDisplay error={result.error} onDismiss={() => setDismissedError(true)} />
+        <ErrorDisplay error={result.error} onDismiss={() => setDismissedError(true)} availableNames={availableNames} />
       </div>
     );
   }

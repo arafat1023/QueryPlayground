@@ -139,6 +139,7 @@ function formatError(error: unknown): QueryError {
 function getHintFromError(errorMessage: string): string | undefined {
   const lowerError = errorMessage.toLowerCase();
 
+  // PostgreSQL patterns
   if (lowerError.includes('syntax error')) {
     return 'Check for typos, missing keywords, or incorrect punctuation';
   }
@@ -159,6 +160,41 @@ function getHintFromError(errorMessage: string): string | undefined {
   }
   if (lowerError.includes('invalid input syntax')) {
     return 'Check that your data types match the expected format';
+  }
+  if (lowerError.includes('null value') && lowerError.includes('not-null') || lowerError.includes('not null')) {
+    return 'A NOT NULL column is missing a value';
+  }
+  if (lowerError.includes('value too long')) {
+    return 'Input exceeds the column\'s maximum length';
+  }
+  if (lowerError.includes('permission denied')) {
+    return 'You don\'t have permission for this operation';
+  }
+  if (lowerError.includes('out of range')) {
+    return 'Value is outside the allowed range for this data type';
+  }
+  if (lowerError.includes('cannot cast') || lowerError.includes('cannot coerce')) {
+    return 'Type mismatch — check that your data types are compatible';
+  }
+  if (lowerError.includes('ambiguous column')) {
+    return 'Qualify the column with its table name (e.g., table.column)';
+  }
+  if (lowerError.includes('group by') || (lowerError.includes('must appear in') && lowerError.includes('aggregate'))) {
+    return 'Non-aggregated columns must appear in GROUP BY';
+  }
+  if (lowerError.includes('deadlock')) {
+    return 'A deadlock occurred. Try running the query again';
+  }
+
+  // MongoDB patterns
+  if (lowerError.includes('unknown top level operator')) {
+    return 'MongoDB operators start with $ (e.g., $match, $eq)';
+  }
+  if (lowerError.includes('unrecognized pipeline stage')) {
+    return 'Valid pipeline stages: $match, $group, $sort, $project, $limit';
+  }
+  if (lowerError.includes('expression not allowed')) {
+    return 'This expression is not valid in the current context';
   }
 
   return undefined;

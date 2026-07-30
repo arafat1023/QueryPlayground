@@ -1,6 +1,11 @@
 {
   "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "composite": true,
+    // A composite project must emit, so send its output outside the repo.
+    // Otherwise `tsc -b` writes vite.config.js/.d.ts next to the source and
+    // those build artifacts end up committed.
+    "outDir": "./node_modules/.tmp/node-config",
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",

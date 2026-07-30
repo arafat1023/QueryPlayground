@@ -89,3 +89,5 @@ auto_commit.sh
 auto_commit_prompt
 auto_commit_prompt.md
 queryplayground-branching-strategy.md
+vite.config.js
+node_modules/.tmp/

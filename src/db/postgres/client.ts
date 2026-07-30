@@ -7,9 +7,13 @@ let initPromise: Promise<PGlite> | null = null;
 /**
  * Load the PGlite filesystem bundle
  * This is needed to properly load the PostgreSQL filesystem data file
+ *
+ * Resolved against the app's base URL rather than the server root, so the app
+ * still finds the bundle when served from a subdirectory (e.g. a GitHub Pages
+ * project site at /<repo>/). BASE_URL always ends in a slash.
  */
 async function loadFsBundle(): Promise<Blob> {
-  const response = await fetch('/pglite.data');
+  const response = await fetch(`${import.meta.env.BASE_URL}pglite.data`);
   if (!response.ok) {
     throw new Error(`Failed to load PGlite data file: ${response.statusText}`);
   }

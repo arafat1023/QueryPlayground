@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  // Relative base so the built app also works when served from a
+  // subdirectory, such as a GitHub Pages project site.
+  base: './',
   plugins: [react()],
   resolve: {
     alias: {

@@ -558,7 +558,7 @@ export function ImportDataModal({ isOpen, onClose }: ImportDataModalProps) {
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <a
-                  href="/test-data/employees.csv"
+                  href={`${import.meta.env.BASE_URL}test-data/employees.csv`}
                   download
                   className="flex items-center gap-2 px-3 py-2 text-xs bg-white dark:bg-gray-800 rounded border border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                 >
@@ -566,7 +566,7 @@ export function ImportDataModal({ isOpen, onClose }: ImportDataModalProps) {
                   <span>employees.csv</span>
                 </a>
                 <a
-                  href="/test-data/books.csv"
+                  href={`${import.meta.env.BASE_URL}test-data/books.csv`}
                   download
                   className="flex items-center gap-2 px-3 py-2 text-xs bg-white dark:bg-gray-800 rounded border border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                 >
@@ -574,7 +574,7 @@ export function ImportDataModal({ isOpen, onClose }: ImportDataModalProps) {
                   <span>books.csv</span>
                 </a>
                 <a
-                  href="/test-data/products.json"
+                  href={`${import.meta.env.BASE_URL}test-data/products.json`}
                   download
                   className="flex items-center gap-2 px-3 py-2 text-xs bg-white dark:bg-gray-800 rounded border border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                 >
@@ -582,7 +582,7 @@ export function ImportDataModal({ isOpen, onClose }: ImportDataModalProps) {
                   <span>products.json</span>
                 </a>
                 <a
-                  href="/test-data/orders.json"
+                  href={`${import.meta.env.BASE_URL}test-data/orders.json`}
                   download
                   className="flex items-center gap-2 px-3 py-2 text-xs bg-white dark:bg-gray-800 rounded border border-blue-200 dark:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors"
                 >

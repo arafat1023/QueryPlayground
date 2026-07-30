@@ -352,7 +352,12 @@ export function countDocuments(
  */
 export function aggregate(collectionName: string, pipeline: PipelineStage[]): unknown[] {
   const collection = getCollection(collectionName);
-  const aggregator = new Aggregator(pipeline);
+  // $lookup and $unionWith join against another collection by name, which mingo
+  // resolves through this callback. Without it those stages throw
+  // "options?.collectionResolver is not a function".
+  const aggregator = new Aggregator(pipeline, {
+    collectionResolver: (name: string) => getCollection(name),
+  });
   return aggregator.run(collection);
 }
 

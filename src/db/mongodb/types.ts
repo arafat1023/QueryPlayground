@@ -55,8 +55,18 @@ export type PipelineStage =
   | { $limit: number }
   | { $skip: number }
   | { $project: Record<string, unknown> }
-  | { $unwind: string }
-  | { $count: string };
+  | { $unwind: string | Record<string, unknown> }
+  | { $count: string }
+  | { $lookup: Record<string, unknown> }
+  | { $addFields: Record<string, unknown> }
+  | { $set: Record<string, unknown> }
+  | { $unset: string | string[] }
+  | { $replaceRoot: Record<string, unknown> }
+  | { $sortByCount: unknown }
+  | { $facet: Record<string, unknown> }
+  | { $bucket: Record<string, unknown> }
+  | { $sample: Record<string, unknown> }
+  | { $unionWith: Record<string, unknown> };
 
 export interface InsertResult {
   acknowledged: boolean;

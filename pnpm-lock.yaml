@@ -21,8 +21,8 @@ dependencies:
     specifier: ^0.562.0
     version: 0.562.0(react@19.2.3)
   mingo:
-    specifier: ^7.1.1
-    version: 7.1.1
+    specifier: ^7.2.2
+    version: 7.2.2
   monaco-editor:
     specifier: ^0.55.1
     version: 0.55.1
@@ -2683,8 +2683,8 @@ packages:
     engines: {node: '>= 0.4'}
     dev: true
 
-  /mingo@7.1.1:
-    resolution: {integrity: sha512-YfcRcZ4TRzRw1G3tf8Nu04fIoFr8hVYdTDktXU2ZLXnfn51E8yeUDixOGGQYQLduMjfznsCmEuBwzncw9lGxwA==}
+  /mingo@7.2.2:
+    resolution: {integrity: sha512-ll8DV+C5RnV2zF3Jwendxhgqknofzp7KaDwmlpvqo4xrdMC5F7JTc2ToZOz//de84QymZTFY7LPHMViE8uNHhA==}
     dev: false
 
   /minimatch@3.1.2:

@@ -48,7 +48,11 @@ export function useInitialData({ isPostgresReady }: UseInitialDataOptions): UseI
       ]);
       // Mark as visited after data loads successfully
       setStorageItem(STORAGE_KEYS.FIRST_VISIT, 'true');
-      console.log('Default data loaded successfully');
+
+      // The schema explorer reads the database once on mount, which happens
+      // before this first-visit load finishes. Without this the sidebar shows
+      // "No tables yet" while the welcome modal says the sample data loaded.
+      window.dispatchEvent(new CustomEvent('schema-refresh'));
     } catch (error) {
       console.error('Failed to load default data:', error);
       throw error;
